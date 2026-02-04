@@ -60,11 +60,11 @@ const container = Ti.UI.createView({
 })
 
 const btnSquares = Ti.UI.createButton({
+  top: 64,
   width: 192,
   borderRadius: 8,
   color: '#faf5ff',
   title: '3 Squares',
-  top: (OS_IOS ? 64 : 4),
   backgroundColor: '#a855f7'
 })
 
