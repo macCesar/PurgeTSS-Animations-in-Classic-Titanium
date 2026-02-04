@@ -1,4 +1,4 @@
-const purgetssUI = require('purgetss.ui')
+const purgetssUI = require('lib/purgetss.ui')
 
 const win = Ti.UI.createWindow({
   keepScreenOn: true,

@@ -53,14 +53,14 @@ Test Animation UI/
 The module file must live at `Resources/lib/purgetss.ui.js` and is required like this:
 
 ```javascript
-const purgetssUI = require('purgetss.ui')
+const purgetssUI = require('lib/purgetss.ui')
 
 ```
 
 ## Full Example (app.js)
 
 ```javascript
-const purgetssUI = require('purgetss.ui')
+const purgetssUI = require('lib/purgetss.ui')
 
 const win = Ti.UI.createWindow({
   keepScreenOn: true,
