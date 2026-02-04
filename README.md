@@ -8,6 +8,14 @@ This repo is a straightforward demo of that idea. It runs `purgetss.ui.js` insid
 
 For more examples and deeper usage, [check the official docs](https://purgetss.com/docs/animation-module/introduction)
 
+## Preview
+
+<div align="center">
+  <img src="./Resources/assets/images/complex-animations.gif" />
+</div>
+
+***\* low framerate gif***
+
 ## Features
 
 - Dual-state animations (`open` / `close`)
