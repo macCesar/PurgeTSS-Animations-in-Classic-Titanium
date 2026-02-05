@@ -24,6 +24,8 @@ For more examples and deeper usage, [check the official docs](https://purgetss.c
 - Animate single views or arrays of views
 - Callbacks on animation completion
 - Autoreverse support
+- Modular architecture with factory functions
+- Memory leak prevention with proper cleanup
 
 ## Tech Stack
 
@@ -35,41 +37,116 @@ For more examples and deeper usage, [check the official docs](https://purgetss.c
 ## Project Structure
 
 ```
-Test Animation UI/
-├── Resources/
-│   ├── app.js              # App entry point
-│   ├── lib/
-│   │   └── purgetss.ui.js  # PurgeTSS animation module
-│   ├── android/            # Android-specific resources
-│   ├── iphone/             # iOS-specific resources
-│   └── assets/             # Media assets
-├── build/                  # Build artifacts
-├── tiapp.xml               # App configuration
-└── README.md               # This file
+Resources/
+├── app.js                  # App entry point (clean, modular)
+├── lib/
+│   ├── purgetss.ui.js      # PurgeTSS animation module
+│   └── animations.js       # Animation definitions
+├── ui/
+│   └── components.js       # UI factory functions & colors
+├── assets/
+│   └── images/             # Media assets
+├── android/                # Android-specific resources
+└── iphone/                 # iOS-specific resources
 ```
 
 ## Module Location
 
-The module file must live at `Resources/lib/purgetss.ui.js` and is required like this:
+The PurgeTSS module file lives at `Resources/lib/purgetss.ui.js`. The refactored app uses modular imports:
 
 ```javascript
-const purgetssUI = require('lib/purgetss.ui')
-
+const animations = require('lib/animations')
+const ui = require('ui/components')
 ```
 
 ## Full Example (app.js)
 
 ```javascript
-const purgetssUI = require('lib/purgetss.ui')
+// PurgeTSS Animations Demo - Classic Titanium
+// Refactorizado para mejor organización y mantenibilidad
 
+const animations = require('lib/animations')
+const ui = require('ui/components')
+
+// Window principal
 const win = Ti.UI.createWindow({
   keepScreenOn: true,
   extendSafeArea: false,
-  backgroundColor: '#ffffff'
+  backgroundColor: ui.colors.white
 })
 
-// Animations (Classic + purgetss.ui.js)
-const changeWidth = purgetssUI.createAnimation({
+// Contenedor principal
+const container = Ti.UI.createView({
+  top: 0,
+  layout: 'vertical'
+})
+
+// Botones
+const btnSquares = ui.createPurpleButton({ top: 64, title: '3 Squares' })
+const btnToggle = ui.createPurpleButton({ title: 'Toggle Colors' })
+const btnRetweet = ui.createPurpleButton({ title: 'Toggle Re-Tweet' })
+
+// Componentes animables
+const squaresView = ui.createSquaresContainer()
+const blueSquareView = ui.createSmallBlueSquare({ top: 0 })
+const retweetView = ui.createRetweetSheet()
+
+// Event handlers
+function squaresFn() {
+  animations.changeWidth.play(squaresView.children)
+}
+
+function toggleFn() {
+  animations.changeColor.toggle(squaresView.children)
+}
+
+function transparencyFn() {
+  animations.changeTransparency.play(blueSquareView)
+}
+
+function retweetFn() {
+  animations.changeRetweet.play(retweetView)
+}
+
+// Bind events
+btnSquares.addEventListener('click', squaresFn)
+btnToggle.addEventListener('click', toggleFn)
+btnRetweet.addEventListener('click', retweetFn)
+blueSquareView.addEventListener('click', transparencyFn)
+retweetView.addEventListener('click', retweetFn)
+
+// Mount UI
+container.add(btnSquares)
+container.add(btnToggle)
+container.add(btnRetweet)
+container.add(squaresView)
+
+win.add(container)
+win.add(blueSquareView)
+win.add(retweetView)
+
+// Cleanup - previene memory leaks
+win.addEventListener('close', function cleanup() {
+  btnSquares.removeEventListener('click', squaresFn)
+  btnToggle.removeEventListener('click', toggleFn)
+  btnRetweet.removeEventListener('click', retweetFn)
+  blueSquareView.removeEventListener('click', transparencyFn)
+  retweetView.removeEventListener('click', retweetFn)
+  win.removeEventListener('close', cleanup)
+})
+
+win.open()
+```
+
+## Animations Module (lib/animations.js)
+
+Pre-configured animations exported for reuse:
+
+```javascript
+const purgetssUI = require('lib/purgetss.ui')
+
+// Animación: Cambiar ancho de los squares
+exports.changeWidth = purgetssUI.createAnimation({
   debug: true,
   id: 'changeWidth',
   animationProperties: {
@@ -78,7 +155,8 @@ const changeWidth = purgetssUI.createAnimation({
   }
 })
 
-const changeColor = purgetssUI.createAnimation({
+// Animación: Cambiar color (azul ↔ púrpura)
+exports.changeColor = purgetssUI.createAnimation({
   debug: true,
   id: 'changeColor',
   animationProperties: {
@@ -87,7 +165,8 @@ const changeColor = purgetssUI.createAnimation({
   }
 })
 
-const changeTransparency = purgetssUI.createAnimation({
+// Animación: Cambiar transparencia y tamaño
+exports.changeTransparency = purgetssUI.createAnimation({
   id: 'changeTransparency',
   animationProperties: {
     open: {
@@ -107,154 +186,59 @@ const changeTransparency = purgetssUI.createAnimation({
   }
 })
 
-const changeRetweet = purgetssUI.createAnimation({
+// Animación: Bottom sheet de retweet
+exports.changeRetweet = purgetssUI.createAnimation({
   id: 'changeRetweet',
   animationProperties: {
     open: { duration: 200, bottom: -64 },
     close: { duration: 150, bottom: -208 }
   }
 })
+```
 
-// UI
-const container = Ti.UI.createView({
-  top: 0,
-  layout: 'vertical'
-})
+## UI Components Module (ui/components.js)
 
-const btnSquares = Ti.UI.createButton({
-  width: 192,
-  borderRadius: 8,
-  title: '3 Squares',
-  color: '#faf5ff',
-  top: (OS_IOS ? 64 : 4),
-  backgroundColor: '#a855f7'
-})
+Factory functions for consistent UI creation:
 
-const btnToggle = Ti.UI.createButton({
-  top: 8,
-  width: 192,
-  borderRadius: 8,
-  color: '#faf5ff',
-  title: 'Toggle Colors',
-  backgroundColor: '#a855f7'
-})
+```javascript
+// Colores de la app
+const colors = {
+  purple: '#a855f7',
+  purpleLight: '#faf5ff',
+  blue: '#1d4ed8',
+  blueLight: '#3b82f6',
+  gray: '#1f2937',
+  grayMedium: '#334155',
+  grayLight: '#94a3b8',
+  white: '#ffffff'
+}
 
-const btnRetweet = Ti.UI.createButton({
-  top: 8,
-  width: 192,
-  borderRadius: 8,
-  color: '#faf5ff',
-  title: 'Toggle Re-Tweet',
-  backgroundColor: '#a855f7'
-})
+exports.colors = colors
 
-const squaresView = Ti.UI.createView({
-  top: 40,
-  width: Ti.UI.FILL,
-  layout: 'vertical'
-})
+// Factory: Botón púrpura estándar
+exports.createPurpleButton = function(options) {
+  return Ti.UI.createButton({
+    top: options.top || 8,
+    width: 192,
+    borderRadius: 8,
+    color: colors.purpleLight,
+    title: options.title,
+    backgroundColor: colors.purple
+  })
+}
 
-function makeBlueSquare(extraTop) {
+// Factory: Square azul para animaciones
+exports.createBlueSquare = function(options) {
   return Ti.UI.createView({
-    width: 112,
-    height: 112,
-    top: extraTop,
+    width: options.width || 112,
+    height: options.height || 112,
+    top: options.top || 0,
     borderRadius: 12,
-    backgroundColor: '#1d4ed8'
+    backgroundColor: colors.blue
   })
 }
 
-squaresView.add(makeBlueSquare(0))
-squaresView.add(makeBlueSquare(16))
-squaresView.add(makeBlueSquare(16))
-
-const blueSquareView = Ti.UI.createView({
-  top: 0,
-  width: 56,
-  height: 56,
-  borderRadius: 12,
-  backgroundColor: '#3b82f6'
-})
-
-const retweetView = Ti.UI.createView({
-  height: 192,
-  bottom: -208,
-  borderRadius: 16,
-  width: Ti.UI.FILL,
-  layout: 'vertical',
-  backgroundColor: '#1f2937'
-})
-
-retweetView.add(Ti.UI.createView({
-  top: 16,
-  height: 4,
-  width: 32,
-  backgroundColor: '#334155'
-}))
-
-function makeRetweetRow(iconText, labelText) {
-  const row = Ti.UI.createView({
-    top: 16,
-    left: 16,
-    right: 16,
-    layout: 'horizontal',
-  })
-
-  row.add(Ti.UI.createLabel({
-    width: 28,
-    text: iconText,
-    color: '#94a3b8',
-    textAlign: 'center',
-    font: { fontSize: 20 }
-  }))
-
-  row.add(Ti.UI.createLabel({
-    left: 8,
-    text: labelText,
-    color: '#ffffff',
-    font: { fontSize: 20 }
-  }))
-
-  return row
-}
-
-retweetView.add(makeRetweetRow('RT', 'Re-Tweet'))
-retweetView.add(makeRetweetRow('QT', 'Quote Tweet'))
-
-// Events
-function transparencyFn() {
-  changeTransparency.play(blueSquareView)
-}
-
-function toggleFn() {
-  changeColor.toggle(squaresView.children)
-}
-
-function squaresFn() {
-  changeWidth.play(squaresView.children)
-}
-
-function retweetFn() {
-  changeRetweet.play(retweetView)
-}
-
-btnSquares.addEventListener('click', squaresFn)
-btnToggle.addEventListener('click', toggleFn)
-btnRetweet.addEventListener('click', retweetFn)
-blueSquareView.addEventListener('click', transparencyFn)
-retweetView.addEventListener('click', retweetFn)
-
-// Mount
-container.add(btnSquares)
-container.add(btnToggle)
-container.add(btnRetweet)
-container.add(squaresView)
-
-win.add(container)
-win.add(blueSquareView)
-win.add(retweetView)
-
-win.open()
+// ... más factories disponibles
 ```
 
 ## Animation Module API
@@ -332,7 +316,7 @@ ti build -p ios --device-id <device-id>
 
 ## Project Info
 
-- **ID**: com.codigomovil.TestAnimationUI
+- **ID**: mx.codigomovil.PurgeTSSAnimationsinClassicTitanium
 - **Version**: 1.0
 - **Publisher**: Código Móvil
 - **URL**: https://www.codigomovil.mx/
